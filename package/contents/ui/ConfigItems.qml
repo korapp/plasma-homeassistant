@@ -11,7 +11,7 @@ import "."
 
 KCM.ScrollViewKCM {
     property string cfg_items
-    property alias cfg_autoBackupFile: autoBackupFileField.text
+    property string cfg_autoBackupFile
     property int cfg_itemDisplayDefault
     property ListModel items: ListModel { dynamicRoles: true }
     property var services: ({})
@@ -62,70 +62,46 @@ KCM.ScrollViewKCM {
         save()
     }
 
-    footer: ColumnLayout {
-        RowLayout {
+    actions: [
+        Kirigami.Action {
             enabled: !busy
-            Button {
-                icon.name: 'list-add'
-                text: i18nc("@action:button New entity", "Add")
-                onClicked: openDialog(new Model.ConfigEntity())
-                Layout.fillWidth: true
-            }
-            Button {
-                icon.name: 'application-menu'
-                down: backupMenu.visible
-                onClicked: backupMenu.visible = !backupMenu.visible
-            }
-        }
-
-        ColumnLayout {
-            id: backupMenu
-            visible: false
-
-            RowLayout {
-                Button {
-                    icon.name: 'document-import'
-                    text: i18nc("@action:button", "Import")
-                    onClicked: file.open().then(data => {
-                        setItems(data)
-                        save()
-                    })
-                    Layout.fillWidth: true
-                }
-                Button {
-                    icon.name: 'document-export'
-                    text: i18nc("@action:button", "Export")
-                    onClicked: file.save(cfg_items)
-                    enabled: !!items.count
-                    Layout.fillWidth: true
-                }
-            }
-
-            RowLayout {
-                Label {
-                    text: i18nc("@label:textbox", "Auto backup")
-                }
-                Kirigami.ActionTextField {
-                    id: autoBackupFileField
-                    readOnly: true
-                    onPressed: file.select().then(file => cfg_autoBackupFile = file)
-                    Layout.fillWidth: true
-                    rightActions: [
-                        Kirigami.Action {
-                            visible: !!cfg_autoBackupFile
-                            icon.name: 'edit-clear'
-                            onTriggered: cfg_autoBackupFile = null
-                        }
-                    ]
-                }
-            }
-
-            File {
-                id: file
-                defaultSuffix: "hapi"
-                nameFilters: ["Home Assistant Plasma Items (*.hapi)"]
+            icon.name: "list-add"
+            text: i18nc("@action", "Add…")
+            onTriggered: openDialog(new Model.ConfigEntity())
+        },
+        Kirigami.Action {
+            icon.name: "document-import"
+            text: i18nc("@action", "Import…")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            onTriggered: file.open().then(data => {
+                setItems(data)
+                save()
+            })
+        },
+        Kirigami.Action {
+            icon.name: "document-export"
+            text: i18nc("@action", "Export…")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            onTriggered: file.save(cfg_items)
+            enabled: !!items.count
+        },
+        Kirigami.Action {
+            icon.name: "backup"
+            text: cfg_autoBackupFile ? i18nc("@action", "Auto backup to %1", cfg_autoBackupFile) : i18nc("@action", "Auto backup…")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            checkable: true
+            checked: !!cfg_autoBackupFile
+            onToggled: {
+                if (!checked) return cfg_autoBackupFile = null
+                file.select().then(file => cfg_autoBackupFile = file)
             }
         }
+    ]
+
+    File {
+        id: file
+        defaultSuffix: "hapi"
+        nameFilters: ["Home Assistant Plasma Items (*.hapi)"]
     }
 
     view: ListView {
@@ -154,11 +130,9 @@ KCM.ScrollViewKCM {
 
     function init(ha) {
         inlineError.text = Qt.binding(() => ha.errorString)
-        return Promise.all([ha.getStates(), ha.getServices()])
-            .then(([e, s]) => {
-                entities = arrayToObject(e, 'entity_id')
-                services = s
-            }).finally(() => busy = false)
+        return Promise.all([ha.getStates().then(mapEntitiesById), ha.getServices()])
+            .then(res => ([entities, services] = res))
+            .finally(() => busy = false)
     }
 
     component EntityListItem: Item { // Wrapper for ListItemDragHandle
@@ -285,8 +259,8 @@ KCM.ScrollViewKCM {
         save()
     }
 
-    function arrayToObject(array, key) {
-        return array.reduce((o, e) => (o[e[key]] = e,o), {})
+    function mapEntitiesById(array) {
+        return array.reduce((o, e) => (o[e.entity_id] = e,o), {})
     }
 
     function saveConfig() {
