@@ -17,39 +17,31 @@ KCM.ScrollViewKCM {
     property var services: ({})
     property var entities: ({})
     property bool busy: true
+    property string error
 
-    header: ColumnLayout {
-        Kirigami.InlineMessage {
-            id: inlineError
+    header: RowLayout {
+        Layout.maximumWidth: itemList.width - Kirigami.Units.largeSpacing * 2
+        Label {
+            text: i18nc("@label", "Global display mode")
             Layout.fillWidth: true
-            visible: !!text
-            type: Kirigami.MessageType.Error
         }
-
-        RowLayout {
-            Layout.maximumWidth: itemList.width - Kirigami.Units.largeSpacing * 2
-            Label {
-                text: i18nc("@label", "Global display mode")
-                Layout.fillWidth: true
-            }
-            ConfigItemActionBar {
-                actions: [
-                    Kirigami.Action {
-                        text: i18nc("@action", "Display in compact view")
-                        icon.name: "window-minimize-pip"
-                        checkable: true
-                        checked: cfg_itemDisplayDefault & DisplayFilterModel.Compact
-                        onTriggered: setDisplayDefaultAndItems(DisplayFilterModel.Compact, checked)
-                    },
-                    Kirigami.Action {
-                        text: i18nc("@action", "Display in full view")
-                        icon.name: "window-restore-pip"
-                        checkable: true
-                        checked: cfg_itemDisplayDefault & DisplayFilterModel.Full
-                        onTriggered: setDisplayDefaultAndItems(DisplayFilterModel.Full, checked)
-                    }
-                ]
-            }
+        ConfigItemActionBar {
+            actions: [
+                Kirigami.Action {
+                    text: i18nc("@action", "Display in compact view")
+                    icon.name: "window-minimize-pip"
+                    checkable: true
+                    checked: cfg_itemDisplayDefault & DisplayFilterModel.Compact
+                    onTriggered: setDisplayDefaultAndItems(DisplayFilterModel.Compact, checked)
+                },
+                Kirigami.Action {
+                    text: i18nc("@action", "Display in full view")
+                    icon.name: "window-restore-pip"
+                    checkable: true
+                    checked: cfg_itemDisplayDefault & DisplayFilterModel.Full
+                    onTriggered: setDisplayDefaultAndItems(DisplayFilterModel.Full, checked)
+                }
+            ]
         }
     }
 
@@ -111,11 +103,14 @@ KCM.ScrollViewKCM {
         moveDisplaced: Transition {
             NumberAnimation { properties: "y"; duration: Kirigami.Units.longDuration }
         }
+    }
 
-        BusyIndicator {
-            anchors.centerIn: parent
-            visible: busy
-        }
+    Kirigami.LoadingPlaceholder {
+        anchors.centerIn: parent
+        visible: busy || error
+        progressBar.visible: !error
+        icon.name: error ? "error" : "download"
+        Binding on text { value: error; when: !!error }
     }
 
     Component.onCompleted: {
@@ -129,7 +124,7 @@ KCM.ScrollViewKCM {
     }
 
     function init(ha) {
-        inlineError.text = Qt.binding(() => ha.errorString)
+        error = Qt.binding(() => ha.errorString)
         return Promise.all([ha.getStates().then(mapEntitiesById), ha.getServices()])
             .then(res => ([entities, services] = res))
             .finally(() => busy = false)
