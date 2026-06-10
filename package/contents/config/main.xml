@@ -15,6 +15,7 @@
     <entry name="scrollStep" type="double">
       <default>0.03</default>
     </entry>
+    <entry name="experiments" type="bool"></entry>
   </group>
   <group name="Items">
     <entry name="items" type="string">

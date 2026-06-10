@@ -12,6 +12,7 @@ KCM.SimpleKCM {
     property int cfg_compactIconSpacing
 
     signal configurationChanged
+
     Kirigami.FormLayout {
         Item {
             Kirigami.FormData.isSection: true
@@ -59,4 +60,13 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18nc("@label", "Flat entities")
         }
     }
+
+    actions: [
+        Experiments.ToggleAction {
+            id: experiments
+            displayComponent: Switch {
+                action: experiments
+            }
+        }
+    ]
 }
