@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
@@ -11,69 +10,21 @@ KCM.SimpleKCM {
     property string cfg_url
     property alias cfg_notificationsEnabled: notificationsEnabled.checked
     property alias cfg_scrollStep: scrollStepSlider.value
-    signal configurationChanged
-
-    onCfg_urlChanged: secrets.restore(cfg_url)
 
     Kirigami.FormLayout {
-        Secrets {
-            id: secrets
-            property string token
-            onReady: {
-                restore(cfg_url)
-                list().then(urls => (url.model = urls))
-            }
-
-            function restore(entryKey) {
-                if (!entryKey) {
-                    return this.token = ""
-                }
-                get(entryKey)
-                    .then(t => this.token = t)
-                    .catch(() => this.token = "")
-            }
-        }
-
+        Layout.preferredWidth: 600
         Item {
             Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: i18nc("@title:group", "API")
+            Kirigami.FormData.label: i18nc("@title:group", "Connection")
         }
 
-        ComboBox {
-            id: url
-            editable: true
-            onModelChanged: currentIndex = indexOfValue(cfg_url)
-            onActiveFocusChanged: !activeFocus && accepted()
-            onActivated: cfg_url = editText = currentValue
-            onAccepted: cfg_url = editText
-            validator: RegularExpressionValidator {
-                regularExpression: /^https?:\/\/\w+[\w.-]+\w+(?::\d{2,5})?$/
+        Row {
+            Kirigami.FormData.label: i18n("Home Assistant URL")
+
+            Button {
+                text: cfg_url || i18nd("plasmashellprivateplugin", "Configure…")
+                onClicked: connectionComponent.createObject(this)
             }
-            Kirigami.FormData.label: i18nc("@label:listbox", "Home Assistant URL")
-            Layout.fillWidth: true
-        }
-
-        Label {
-            text: i18nc("@info", "Make sure the URL includes the protocol and port. For example: %1", "\nhttp://homeassistant.local:8123\nhttps://example.duckdns.org")
-        }
-
-        TextField {
-            id: token
-            text: secrets.token
-            onTextEdited: configurationChanged()
-            validator: RegularExpressionValidator {
-                regularExpression: /^[\w-]+\.[\w-]+\.[\w-]+$/
-            }
-            Kirigami.FormData.label: i18nc("@label:textbox", "Token")
-        }
-
-        Label {
-            text: i18nc("@info", "Get token from your profile page")
-        }
-
-        Kirigami.UrlButton {
-            url: cfg_url + "/profile/security"
-            visible: cfg_url
         }
 
         Item {
@@ -94,11 +45,16 @@ KCM.SimpleKCM {
             textFromValue: v => i18ncp("@label", "%1 %pt", "%1 %pts", v)
             Kirigami.FormData.label: i18nc("@label", "Scroll step")
             Layout.fillWidth: true
+            Layout.minimumWidth: 300
         }
     }
 
-    function saveConfig() {
-        if (!token.acceptableInput) return
-        secrets.set(cfg_url, token.text)
+    Component {
+        id: connectionComponent
+        ConfigConnections {
+            visible: true
+            onConnectionAccepted: url => cfg_url = url
+            onClosed: destroy()
+        }
     }
 }
