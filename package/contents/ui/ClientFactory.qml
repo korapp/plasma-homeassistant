@@ -28,6 +28,14 @@ BaseObject {
         return instance
     }
 
+    function test(baseUrl, token) {
+        const client = clientComponent.createObject(null, { baseUrl, token })
+        return new Promise((resolve, reject) => {
+            client.readyChanged.connect(() => resolve([baseUrl, token]))
+            client.errorStringChanged.connect(() => reject(client.errorString))
+        }).finally(client.destroy)
+    }
+
     function _createClient(baseUrl) {
         const client = clientComponent.createObject(null, { baseUrl })
         secrets.getToken(baseUrl).then(t => client.token = t)
