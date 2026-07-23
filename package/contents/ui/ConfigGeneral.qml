@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
@@ -23,7 +24,7 @@ KCM.SimpleKCM {
 
             Button {
                 text: cfg_url || i18nd("plasmashellprivateplugin", "Configure…")
-                onClicked: connectionComponent.createObject(this)
+                onClicked: dh.show({ cfg_url })
             }
         }
 
@@ -49,12 +50,11 @@ KCM.SimpleKCM {
         }
     }
 
-    Component {
-        id: connectionComponent
-        ConfigConnections {
-            visible: true
-            onConnectionAccepted: url => cfg_url = url
-            onClosed: destroy()
-        }
+    DialogHost {
+        id: dh
+        title: i18nc("@title", "Connections")
+        onApplied: dialogContent.saveConfig().then(url => cfg_url = url).then(accept)
+        buttonEnablement: [[Kirigami.Dialog.Apply, () => !!dialogContent?.acceptable]]
+        ConfigConnections {}
     }
 }
