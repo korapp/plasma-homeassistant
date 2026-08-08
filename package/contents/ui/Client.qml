@@ -119,8 +119,8 @@ BaseObject {
                 .then(() => subscriptions.delete(subscription))
         }
 
-        function callService({ domain, service, target } = {}, data) {
-            return commandAsync({ type: "call_service", domain, service, service_data: data, target })
+        function callService({ domain, service, target, data } = {}, extData) {
+            return commandAsync({ type: "call_service", domain, service, service_data: Object.assign({}, data, extData), target })
         }
 
         function getIcons(category, integration) {

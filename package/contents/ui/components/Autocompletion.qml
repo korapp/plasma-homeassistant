@@ -3,6 +3,7 @@ import QtQuick.Controls
 
 Popup {
     property TextField target: parent
+    property Item container: target.parent
     property var model
 
     function getModel() {
@@ -27,10 +28,10 @@ Popup {
         target.Keys.onTabPressed.connect(() => list.count && (target.text = list.model[list.currentIndex || 0]))
     }
 
-    y: target.height
+    y: target.mapToItem(container, 0, target.height).y
     width: target.width
     padding: 1
-    height: Math.min(contentHeight + verticalPadding * 2, target.parent.height - target.height - target.y)
+    height: Math.min(contentHeight, container.height - y)
     onClosed: target.focus = false
 
     contentItem: ScrollView {
