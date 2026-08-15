@@ -33,7 +33,7 @@ Kirigami.FormLayout {
             text: i18nc("@item:inlistbox number format", "%1 (raw)", entity.state),
             value: undefined
         }, ...Array.from({ length: steps }, (_, i) => ({
-            text: Formatter.formatIfNumber(entity.state, i),
+            text: Formatter.formatNumber(source.state, i),
             value: i
         }))]
         textRole: "text"
