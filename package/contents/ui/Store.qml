@@ -17,15 +17,13 @@ BaseObject {
     function setClient(client) {
         if (_.client) {
             _.unsubscribe()
-            _.client.readyChanged.disconnect(fetchDataAndSubscribe)
         }
         _.client = client
         fetchDataAndSubscribe()
-        _.client.readyChanged.connect(fetchDataAndSubscribe)
     }
 
     function fetchDataAndSubscribe() {
-        if (!_.client?.ready) return
+        if (!_.client) return
         fetchFieldsInfo()
         _.subscribe()
     }
@@ -157,5 +155,7 @@ BaseObject {
                 attribute: field.overrides.attribute || field.name
             }
         }
+
+        Component.onDestruction: unsubscribe()
     }
 }
