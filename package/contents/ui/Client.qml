@@ -60,14 +60,24 @@ BaseObject {
         onTextMessageReceived: message => {
             pingPongTimer.reset()
             const msg = JSON.parse(message)
-            switch (msg.type) {
-                case 'auth_required': auth(token); break;
-                case 'auth_ok': ready = true; break;
-                case 'auth_invalid': terminate({ code: msg.type, message: msg.messgae }); break;
-                case 'event': notifyStateUpdate(msg); break;
-                case 'result': handleResult(msg); break;
-            }
+            if (msg.type in handlers) handlers[msg.type](msg)
         }
+
+        readonly property var handlers: ({
+            auth_required: () => send({ type: "auth", access_token: token }),
+            auth_ok() {
+                ready = true
+                flushQueue()
+                restoreSubscriptions()
+            },
+            auth_invalid: ({ type, message }) => terminate({ code: type, message }),
+            event: msg => subscriptions.get(msg.id)?.callback?.(msg.event),
+            result(msg) {
+                const p = promises.get(msg.id)
+                if (!promises.delete(msg.id)) return
+                return msg.success ? p.resolve(msg.result) : p.reject(msg.error)
+            }
+        })
 
         onErrorStringChanged: () => errorString && error(errorString)
 
@@ -76,7 +86,7 @@ BaseObject {
             connect = true
         }
 
-        function terminate(reason = { code: 'connection_lost', message: 'Connection lost' }) {
+        function terminate(reason = { code: "connection_lost", message: "Connection lost" }) {
             connect = false
             error(reason.message)
             rejectPromises(reason)
@@ -87,29 +97,15 @@ BaseObject {
             promises.clear()
         }
 
-        function handleResult(msg) {
-            const p = promises.get(msg.id)
-            if (!promises.delete(msg.id)) return
-            return msg.success ? p.resolve(msg.result) : p.reject(msg.error)
-        }
-
-        function auth(token) {
-            send({ type: "auth", "access_token": token })
-        }
-
-        function notifyStateUpdate(msg) {
-            return subscriptions.get(msg.id)?.callback?.(msg.event)
-        }
-
         function subscribeEntities(entity_ids, callback) {
             if (!entity_ids) return
             return subscribe({ type: "subscribe_entities", entity_ids }, callback)
         }
 
         function subscribe(subscriptionMessage, callback) {
-            const subscriptionPayload = command(subscriptionMessage)
-            subscriptions.set(subscriptionPayload.id, { callback, subscriptionPayload })
-            return () => unsubscribe(subscriptionPayload.id)
+            const payload = command(subscriptionMessage)
+            subscriptions.set(payload.id, { callback, payload })
+            return () => unsubscribe(payload.id)
         }
 
         function unsubscribe(subscription) {
@@ -156,21 +152,13 @@ BaseObject {
             return payload
         }
 
-        onReadyChanged: {
-            if(!ready) return
-            flushQueue()
-            restoreSubscriptions()
-        }
-
         function flushQueue() {
-            queue.forEach((message, key) => {
-                send(message)
-                queue.delete(key)
-            })
+            queue.forEach(send)
+            queue.clear()
         }
 
         function restoreSubscriptions() {
-            subscriptions.forEach(({ subscriptionPayload }) => send(subscriptionPayload ))
+            subscriptions.forEach(s => send(s.payload))
         }
 
         function send(message) {
