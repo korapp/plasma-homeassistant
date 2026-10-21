@@ -80,6 +80,12 @@ Kirigami.FormLayout {
     }
 
     CheckBox {
+        Kirigami.FormData.label: i18nc("@label", "Hide when no state")
+        checked: item.display & DisplayFilterModel.WithValue
+        onToggled: item.display = item.display ^ DisplayFilterModel.WithValue
+    }
+
+    CheckBox {
         Kirigami.FormData.label: i18nc("@label", "Notify about changes")
         checked: !!item.notify
         onCheckedChanged: item.notify = checked
