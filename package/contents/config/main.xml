@@ -39,5 +39,6 @@
     <entry name="compactIconSpacing" type="int">
       <default>2</default>
     </entry>
+    <entry name="entityColorAccent" type="bool"></entry>
   </group>
 </kcfg>

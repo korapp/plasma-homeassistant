@@ -36,6 +36,7 @@ PlasmaExtras.Representation {
                 delegate: EntityWrapper {
                     width: GridView.view.cellWidth - Kirigami.Units.smallSpacing
                     height: GridView.view.cellHeight - Kirigami.Units.smallSpacing
+                    entityColorAccent: plasmoid.configuration.entityColorAccent
                     flat: plasmoid.configuration.flat
                     showBackground: true
                     EntityDelegateTile {

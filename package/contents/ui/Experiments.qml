@@ -8,7 +8,7 @@ import org.kde.kirigami as Kirigami
 QtObject {
     property bool enabled
     property var _plasmoids: new Set()
-    readonly property list<string> configs: []
+    readonly property list<string> configs: ["entityColorAccent"]
 
     function register(plasmoid) {
         _plasmoids.add(plasmoid)

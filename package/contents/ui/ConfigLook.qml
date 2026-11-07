@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
@@ -8,12 +7,19 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     property alias cfg_flat: flat.checked
     property alias cfg_compactScaleIconsToFit: compactScaleIconsToFit.checked
+    property alias cfg_entityColorAccent: entityColorAccent.checked
     property string cfg_compactEntity
     property int cfg_compactIconSpacing
 
     signal configurationChanged
 
     Kirigami.FormLayout {
+        CheckBox {
+            id: entityColorAccent
+            Kirigami.FormData.label: i18nc("@label", "Use entity colors for accents")
+            Experiments.Config {}
+        }
+
         Item {
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: i18nc("@title:group", "Compact")
