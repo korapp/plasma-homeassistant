@@ -77,7 +77,7 @@ KCM.ScrollViewKCM {
                 onClicked: backupMenu.visible = !backupMenu.visible
             }
         }
-            
+
         ColumnLayout {
             id: backupMenu
             visible: false
@@ -158,8 +158,7 @@ KCM.ScrollViewKCM {
             .then(([e, s]) => {
                 entities = arrayToObject(e, 'entity_id')
                 services = s
-                busy = false
-            }).catch(() => busy = false)
+            }).finally(() => busy = false)
     }
 
     component EntityListItem: Item { // Wrapper for ListItemDragHandle
@@ -246,7 +245,7 @@ KCM.ScrollViewKCM {
     }
 
     function openDialog(data, index = -1) {
-        const dialog = dialogComponent.createObject(parent, { 
+        const dialog = dialogComponent.createObject(parent, {
             index: index,
             item: data,
             title: data.name || data.entity_id || i18nc("@title", 'New')

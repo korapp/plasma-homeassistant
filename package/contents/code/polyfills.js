@@ -8,3 +8,11 @@ Promise.withResolvers = Promise.withResolvers || function () {
     })
     return d
 }
+
+Promise.prototype.finally = Promise.prototype.finally || function (fn) {
+    const onFinally = callback => Promise.resolve(fn()).then(callback)
+    return this.then(
+        result => onFinally(() => result),
+        reason => onFinally(() => Promise.reject(reason))
+    );
+}

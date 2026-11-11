@@ -72,8 +72,7 @@ MouseArea {
 
     function callService(...args) {
         pending = true
-        const reset = () => pending = false
-        return ha.callService(...args).then(reset, reset)
+        return ha.callService(...args).finally(() => pending = false)
     }
 
     readonly property list<Loader> actionLoaders: [
