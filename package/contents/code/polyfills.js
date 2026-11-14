@@ -16,3 +16,8 @@ Promise.prototype.finally = Promise.prototype.finally || function (fn) {
         reason => onFinally(() => Promise.reject(reason))
     );
 }
+
+Map.prototype.getOrInsert = Map.prototype.getOrInsert || function (key, defaultValue) {
+    if(!this.has(key)) this.set(key, defaultValue)
+    return this.get(key)
+}

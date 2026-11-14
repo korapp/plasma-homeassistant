@@ -17,24 +17,16 @@ BaseObject {
         readonly property string cmdRead: "cat"
         property var promises: new Map()
         onNewData: (sourceName, data) => {
-            const p = promises.get(sourceName)
-            if (p) {
-                if (!data["exit code"]) {
-                    p.resolve(data.stdout)
-                } else {
-                    p.reject(data.stderr)
-                }
-                promises.delete(sourceName)
-            }
             disconnectSource(sourceName)
+            const p = promises.get(sourceName)
+            if (!promises.delete(sourceName)) return
+            return data["exit code"] ? p.reject(data.stderr) : p.resolve(data.stdout)
         }
 
         function read(url) {
-            return new Promise((resolve, reject) => {
-                const source = `${cmdRead} ${url}`
-                connectSource(source)
-                promises.set(source, { resolve, reject })
-            })
+            const source = `${cmdRead} ${url}`
+            connectSource(source)
+            return promises.getOrInsert(source, Promise.withResolvers()).promise
         }
 
         function write(url, content) {

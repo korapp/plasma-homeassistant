@@ -109,7 +109,7 @@ BaseObject {
         }
 
         function unsubscribe(subscription) {
-            if(!subscriptions.has(subscription)) return
+            if (!subscriptions.has(subscription)) return Promise.resolve()
             return commandAsync({ type: "unsubscribe_events", subscription})
                 .then(() => subscriptions.delete(subscription))
         }
@@ -132,23 +132,17 @@ BaseObject {
         }
 
         function ping() {
-            return command({ type: "ping" }, false)
+            return command({ type: "ping" })
         }
 
         function commandAsync(message) {
-            const { id } = command(message)
-            if (!promises.has(id)) promises.set(id, Promise.withResolvers())
-            return promises.get(id).promise
+            return promises.getOrInsert(command(message).id, Promise.withResolvers()).promise
         }
 
-        function command(message, enqueue = true) {
+        function command(message) {
             const payload = Object.assign({ id: ++messageCounter }, message)
-            if (ready) send(payload)
-            else {
-                const key = JSON.stringify(message)
-                if (queue.has(key)) return queue.get(key)
-                queue.set(key, payload)
-            }
+            if (!ready) return queue.getOrInsert(JSON.stringify(message), payload)
+            send(payload)
             return payload
         }
 
