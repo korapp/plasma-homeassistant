@@ -59,8 +59,11 @@ BaseObject {
 
         onTextMessageReceived: message => {
             pingPongTimer.reset()
-            const msg = JSON.parse(message)
-            if (msg.type in handlers) handlers[msg.type](msg)
+            const data = JSON.parse(message)
+            const messages = Array.isArray(data) ? data : [data]
+            for (const m of messages) {
+                if (m.type in handlers) handlers[m.type](m)
+            }
         }
 
         readonly property var handlers: ({
@@ -131,6 +134,10 @@ BaseObject {
             return commandAsync({ type: "frontend/get_translations", category, language, integration })
         }
 
+        function sendSupportedFeatures(features) {
+            return command({ type: "supported_features", features })
+        }
+
         function ping() {
             return command({ type: "ping" })
         }
@@ -163,6 +170,7 @@ BaseObject {
             subscriptions.forEach((_,k) => unsubscribe(k))
         }
 
+        Component.onCompleted: sendSupportedFeatures({ coalesce_messages: 1 })
         Component.onDestruction: unsubscribeAll()
     }
 }
