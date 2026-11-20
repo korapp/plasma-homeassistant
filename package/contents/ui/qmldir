@@ -1,2 +1,2 @@
 singleton ClientFactory 1.0 ClientFactory.qml
-singleton Experiments 1.0 Experiments.qml
+singleton Settings 1.0 Settings.qml
