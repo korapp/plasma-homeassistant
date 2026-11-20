@@ -1,0 +1,8 @@
+pragma Singleton
+
+import QtCore
+
+Settings {
+    location: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/com.github.korapp.homeassistantrc"
+    property bool experiments
+}

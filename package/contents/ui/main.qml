@@ -51,5 +51,5 @@ PlasmoidItem {
         store.setClient(ha)
     }
 
-    Component.onCompleted: Experiments.register(plasmoid)
+    Experiments {}
 }
