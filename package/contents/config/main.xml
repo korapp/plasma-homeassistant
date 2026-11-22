@@ -24,7 +24,6 @@
     <entry name="itemDisplayDefault" type="int">
       <default>1</default>
     </entry>
-    <entry name="itemAdvancedMode" type="bool"></entry>
   </group>
   <group name="Look">
     <entry name="flat" type="bool">
