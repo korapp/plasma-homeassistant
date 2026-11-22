@@ -10,7 +10,7 @@ import "../code/attributesBlacklist.mjs" as Ab
 
 Kirigami.FormLayout {
     required property var item
-    readonly property bool advancedMode: plasmoid.configuration.itemAdvancedMode
+    readonly property bool advancedMode: Settings.itemAdvancedMode
     readonly property var entity: item.entity_id && entities[item.entity_id] || {}
 
     TextField {

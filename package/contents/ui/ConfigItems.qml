@@ -204,8 +204,8 @@ KCM.ScrollViewKCM {
         onAccepted: acceptedCallback?.(dialogContent)
         footerLeadingComponent: Switch {
             text: i18nc("@action", "Advanced mode")
-            checked: plasmoid.configuration.itemAdvancedMode
-            onClicked: plasmoid.configuration.itemAdvancedMode = checked
+            checked: Settings.itemAdvancedMode
+            onClicked: Settings.itemAdvancedMode = checked
         }
 
         ConfigItem {}
