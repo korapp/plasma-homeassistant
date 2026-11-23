@@ -9,7 +9,6 @@ import "components"
 
 KCM.SimpleKCM {
     property string cfg_url
-    property alias cfg_notificationsEnabled: notificationsEnabled.checked
     property alias cfg_scrollStep: scrollStepSlider.value
 
     Kirigami.FormLayout {
@@ -33,11 +32,6 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18nc("@title:group", "Behavior")
         }
 
-        CheckBox {
-            id: notificationsEnabled
-            Kirigami.FormData.label: i18nc("@label", "Enable notifications")
-        }
-
         SliderBox {
             id: scrollStepSlider
             from: 0.01
@@ -57,4 +51,14 @@ KCM.SimpleKCM {
         buttonEnablement: [[Kirigami.Dialog.Apply, () => !!dialogContent?.acceptable]]
         ConfigConnections {}
     }
+
+    actions: [
+        Kirigami.Action {
+            id: notifications
+            fromQAction: plasmoid.contextualActions.find(a => a.objectName === "notifications")
+            displayComponent: Switch {
+                action: notifications
+            }
+        }
+    ]
 }

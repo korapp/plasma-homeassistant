@@ -26,12 +26,8 @@ PlasmoidItem {
             icon.name: "open-link-symbolic"
             onTriggered: Qt.openUrlExternally(url)
         },
-        PlasmaCore.Action {
-            text: i18nc("@action:inmenu", "Enable Notifactions")
-            icon.name: "notifications"
-            checkable: true
-            checked: plasmoid.configuration.notificationsEnabled
-            onToggled: plasmoid.configuration.notificationsEnabled = checked
+        Notifications.ContextAction {
+            objectName: "notifications"
         }
     ]
 
@@ -43,7 +39,6 @@ PlasmoidItem {
 
     Notifications {
         id: notifications
-        enabled: plasmoid.configuration.notificationsEnabled
     }
 
     function initClient(url) {
