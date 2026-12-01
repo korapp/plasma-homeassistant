@@ -15,9 +15,13 @@ BaseObject {
     property string errorString: ""
     readonly property alias ready: ws.ready
     readonly property bool configured: ws.url && token
+    // Home Assistant counts every rejected login as a failed attempt and can
+    // ban the IP for it, so a rejected token is not retried until it changes.
+    property bool authRejected: false
 
     onBaseUrlChanged: ws.url = baseUrl.replace('http', 'ws') + "/api/websocket"
     onConfiguredChanged: ws.active = configured
+    onTokenChanged: authRejected = false
 
     Connections {
         target: ws
@@ -32,6 +36,9 @@ BaseObject {
         repeat: true
         property bool waiting
         onTriggered: {
+            // `running` is true from the start (Closed is a non-zero status),
+            // so this fires before the token has been read from KWallet.
+            if (!configured || authRejected) return
             if (waiting || !ws.open) {
                 ws.reconnect()
             } else {
@@ -62,7 +69,7 @@ BaseObject {
             switch (msg.type) {
                 case 'auth_required': auth(token); break;
                 case 'auth_ok': ready = true; break;
-                case 'auth_invalid': error(msg.message); break;
+                case 'auth_invalid': authRejected = true; error(msg.message); break;
                 case 'event': notifyStateUpdate(msg); break;
                 case 'result': handleResult(msg); break;
             }
@@ -93,6 +100,12 @@ BaseObject {
         }
 
         function auth(token) {
+            // An empty token would count as a failed login; onConfiguredChanged
+            // reopens the socket once the token arrives.
+            if (!token) {
+                active = false
+                return
+            }
             send({"type": "auth", "access_token": token})
         }
 
