@@ -14,10 +14,6 @@ BaseObject {
     property var getTranslations: ws.getTranslations
     property string errorString: ""
     readonly property alias ready: ws.ready
-    readonly property bool configured: ws.url && token
-
-    onBaseUrlChanged: ws.url = baseUrl.replace('http', 'ws') + "/api/websocket"
-    onConfiguredChanged: ws.active = configured
 
     Connections {
         target: ws
@@ -28,7 +24,7 @@ BaseObject {
     Timer {
         id: pingPongTimer
         interval: 30000
-        running: ws.status
+        running: ws.active && ws.status
         repeat: true
         property bool waiting
         onTriggered: {
@@ -47,6 +43,9 @@ BaseObject {
 
     WebSocket {
         id: ws
+        active: connect && baseUrl && token
+        url: baseUrl.replace('http', 'ws') + "/api/websocket"
+        property bool connect: true
         property bool ready: false
         property int messageCounter: 0
         property var subscriptions: new Map()
@@ -62,7 +61,7 @@ BaseObject {
             switch (msg.type) {
                 case 'auth_required': auth(token); break;
                 case 'auth_ok': ready = true; break;
-                case 'auth_invalid': error(msg.message); break;
+                case 'auth_invalid': connect = false; error(msg.message); break;
                 case 'event': notifyStateUpdate(msg); break;
                 case 'result': handleResult(msg); break;
             }
@@ -72,8 +71,8 @@ BaseObject {
 
         function reconnect() {
             rejectPromises({ code: 'connection-lost', message: 'Connection lost' })
-            active = false
-            active = true
+            connect = false
+            connect = true
         }
 
         function rejectPromises(reason) {
