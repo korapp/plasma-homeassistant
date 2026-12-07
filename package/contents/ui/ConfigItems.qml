@@ -16,6 +16,7 @@ KCM.ScrollViewKCM {
     property ListModel items: ListModel { dynamicRoles: true }
     property var services: ({})
     property var entities: ({})
+    property var defaultIcons
     property bool busy: true
     property string error
 
@@ -128,8 +129,8 @@ KCM.ScrollViewKCM {
 
     function init(ha) {
         error = Qt.binding(() => ha.errorString)
-        return Promise.all([ha.getStates().then(mapEntitiesById), ha.getServices()])
-            .then(res => ([entities, services] = res))
+        return Promise.all([ha.getStates().then(mapEntitiesById), ha.getServices(), ha.getIcons("entity_component")])
+            .then(res => ([entities, services, defaultIcons] = res))
             .finally(() => busy = false)
     }
 
@@ -152,7 +153,7 @@ KCM.ScrollViewKCM {
                     onDropped: save()
                 }
                 DynamicIcon {
-                    name: model.icon || listItem.entity?.attributes.icon || ''
+                    name: model.icon || listItem.entity.attributes.icon || defaultIcons?.get(listItem.entity, model) || ''
                     Layout.preferredWidth: parent.height
                     Layout.preferredHeight: parent.height
                 }

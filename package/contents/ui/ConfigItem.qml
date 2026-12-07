@@ -62,19 +62,16 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: i18nc("@label:textbox", "Name")
     }
 
-    Row {
+    TextField {
         Kirigami.FormData.label: i18nc("@label:textbox", "Icon")
-        spacing: Kirigami.Units.smallSpacing
-        TextField {
-            id: iconName
-            text: item.icon || ''
-            readonly property string sourceIcon: source.attributes?.icon || ''
-            placeholderText: sourceIcon || i18nc('@info:placeholder', 'mdi: | plasma: | path | http://')
-            onTextChanged: item.icon = text
-        }
+        readonly property string sourceIcon: source.attributes?.icon || defaultIcons?.get(source, item) || ''
+        text: item.icon || ''
+        placeholderText: sourceIcon || i18nc('@info:placeholder', 'mdi: | plasma: | path | http://')
+        onTextChanged: item.icon = text
         DynamicIcon {
-            name: iconName.text || iconName.sourceIcon
-            height: iconName.height
+            name: parent.text || parent.sourceIcon
+            anchors.right: parent.right;
+            height: parent.height
             width: height
         }
     }

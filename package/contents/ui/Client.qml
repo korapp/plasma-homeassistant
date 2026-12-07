@@ -2,6 +2,7 @@ import QtQuick
 import QtWebSockets
 
 import "components"
+import "../code/icons.mjs" as Icons
 import "../code/services.mjs" as Services
 import "../code/polyfills.js" as Polyfills // qmllint disable unused-imports
 
@@ -12,6 +13,7 @@ BaseObject {
     readonly property alias ready: ws.ready
     readonly property var subscribeEntities: ws.subscribeEntities
     readonly property var callService: ws.callService
+    readonly property var getIcons: ws.getIcons
     readonly property var getServices: ws.getServices
     readonly property var getStates: ws.getStates
     readonly property var getTranslations: ws.getTranslations
@@ -119,6 +121,11 @@ BaseObject {
 
         function callService({ domain, service, target } = {}, data) {
             return commandAsync({ type: "call_service", domain, service, service_data: data, target })
+        }
+
+        function getIcons(category, integration) {
+            return commandAsync({ type: "frontend/get_icons", category, integration })
+                .then(Icons.fromObject)
         }
 
         function getStates(entities) {
