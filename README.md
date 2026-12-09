@@ -39,38 +39,40 @@ Add Home Assistant to your plasma desktop.
 
 ## Installation
 
-**The preferred and easiest way to install is to use Plasma Discover or KDE Get New Stuff and search for *Home Assistant*.**
+The preferred and easiest way to install is to use **Plasma Discover or KDE Get New Stuff** and search for *Home Assistant*.
 
-### From file
+<details>
+<summary><b>From file</b></summary>
 
 Download the latest version of plasmoid from [KDE Store][kdestore]
 
-#### A) Plasma UI
+- **A) Plasma UI**
+  1. Right click on panel or desktop
+  2. Select *Add Widgets > Get New Widgets > Install From Local File*
+  3. Choose downloaded plasmoid file
+- **B) Terminal**
 
-1. Right click on panel or desktop
-2. Select *Add Widgets > Get New Widgets > Install From Local File*
-3. Choose downloaded plasmoid file
+  ```sh
+  kpackagetool6 -t Plasma/Applet -i plasma-homeassistant-*.plasmoid
+  ```
+</details>
 
-#### B) Terminal
+<details>
+<summary><b>From GitHub</b></summary>
 
-```sh
-kpackagetool6 -t Plasma/Applet -i plasma-homeassistant-*.plasmoid
-```
+1. Clone repository and go to the project directory
 
-### From GitHub
+    ```sh
+    git clone --recurse-submodules https://github.com/korapp/plasma-homeassistant.git
+    cd plasma-homeassistant
+    ```
 
-Clone repository and go to the project directory
+2. Install
 
-```sh
-git clone --recurse-submodules https://github.com/korapp/plasma-homeassistant.git
-cd plasma-homeassistant
-```
-
-Install
-
-```sh
-kpackagetool6 -t Plasma/Applet -i package
-```
+    ```sh
+    kpackagetool6 -t Plasma/Applet -i package
+    ```
+</details>
 
 ## Support
 
@@ -78,7 +80,7 @@ Say thank you with coffee ☕ if you'd like.
 
 [![liberapay](https://liberapay.com/assets/widgets/donate.svg)](https://liberapay.com/korapp/donate)
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/korapp)
-[<img src="https://img.shields.io/static/v1?message=Revolut&color=FFFFFF&logo=Revolut&logoColor=000000&label=" height="30"/>](https://revolut.me/korapp)
+[<img src="https://img.shields.io/static/v1?message=Revolut&color=FFFFFF&logo=Revolut&logoColor=000000&label=" height="30" width="103"/>](https://revolut.me/korapp)
 
 [kdestore]: https://store.kde.org/p/2131364/
 [releases]: https://github.com/korapp/plasma-homeassistant/releases
