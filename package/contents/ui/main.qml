@@ -18,7 +18,7 @@ PlasmoidItem {
     readonly property string url: plasmoid.configuration.url
     property Client ha
 
-    onUrlChanged: initClient(url)
+    onUrlChanged: url && initClient(url)
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
@@ -47,7 +47,7 @@ PlasmoidItem {
     }
 
     function initClient(url) {
-        ha = url ? ClientFactory.getClient(root, url) : null
+        ha = ClientFactory.getClient(root, url)
         store.setClient(ha)
     }
 }

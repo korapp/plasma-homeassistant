@@ -17,12 +17,11 @@ KCM.ScrollViewKCM {
     property var services: ({})
     property var entities: ({})
     property bool busy: true
-    property Client ha
 
     header: ColumnLayout {
         Kirigami.InlineMessage {
+            id: inlineError
             Layout.fillWidth: true
-            text: ha?.errorString
             visible: !!text
             type: Kirigami.MessageType.Error
         }
@@ -78,7 +77,7 @@ KCM.ScrollViewKCM {
                 onClicked: backupMenu.visible = !backupMenu.visible
             }
         }
-            
+
         ColumnLayout {
             id: backupMenu
             visible: false
@@ -145,8 +144,7 @@ KCM.ScrollViewKCM {
 
     Component.onCompleted: {
         setItems(cfg_items)
-        ha = ClientFactory.getClient(this, plasmoid.configuration.url)
-        ha.readyChanged.connect(fetchData)
+        init(ClientFactory.getClient(this, plasmoid.configuration.url))
     }
 
     function setItems(data) {
@@ -154,14 +152,13 @@ KCM.ScrollViewKCM {
         rawItems.forEach(item => items.append(new Model.ConfigEntity(item)))
     }
 
-    function fetchData() {
-        if (!ha?.ready) return
+    function init(ha) {
+        inlineError.text = Qt.binding(() => ha.errorString)
         return Promise.all([ha.getStates(), ha.getServices()])
             .then(([e, s]) => {
                 entities = arrayToObject(e, 'entity_id')
                 services = s
-                busy = false
-            }).catch(() => busy = false)
+            }).finally(() => busy = false)
     }
 
     component EntityListItem: Item { // Wrapper for ListItemDragHandle
@@ -248,7 +245,7 @@ KCM.ScrollViewKCM {
     }
 
     function openDialog(data, index = -1) {
-        const dialog = dialogComponent.createObject(parent, { 
+        const dialog = dialogComponent.createObject(parent, {
             index: index,
             item: data,
             title: data.name || data.entity_id || i18nc("@title", 'New')
