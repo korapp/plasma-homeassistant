@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls
 
 import org.kde.plasma.core as PlasmaCore
@@ -63,7 +62,7 @@ PlasmaExtras.Representation {
         active: ClientFactory.error
         sourceComponent: PlasmaExtras.PlaceholderMessage {
             text: i18nc("@info:status", "Failed to create WebSocket client")
-            explanation: ClientFactory.errorString().split(/\d+:\s+/)?.[1]
+            explanation: ClientFactory.errorString().replace(/file:.*:\d+:?\s/g, "")
             iconName: "error"
             helpfulAction: Action {
                 icon.name: "link"
