@@ -16,7 +16,7 @@ PlasmoidItem {
     toolTipSubText: ""
 
     readonly property string url: plasmoid.configuration.url
-    property Client ha
+    property QtObject ha
 
     onUrlChanged: url && initClient(url)
 
