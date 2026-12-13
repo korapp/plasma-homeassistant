@@ -27,15 +27,19 @@ Add Home Assistant to your plasma desktop.
 * Home Assistant >= 2022.4
 * **Qt WebSocket package installed**
 
-  Base | Required package
-  --|--
-  Debian, Ubuntu | qml6-module-qtwebsockets
-  Arch | qt6-websockets
-  Fedora | qt6-qtwebsockets-devel
-  openSUSE | qt6-websockets-imports
-  NixOS | libsForQt6.qt6.qtwebsockets
+  <details>
 
-  **Please remember to restart plasma or re-login after installing the dependency.**
+    Base | Required package
+    --|--
+    Debian, Ubuntu | qml6-module-qtwebsockets
+    Arch | qt6-websockets
+    Fedora | qt6-qtwebsockets-devel
+    openSUSE | qt6-websockets-imports
+    NixOS | libsForQt6.qt6.qtwebsockets
+
+    **Please remember to restart plasma or re-login after installing the dependency.**
+
+  </details>
 
 ## Installation
 
