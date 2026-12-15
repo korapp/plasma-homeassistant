@@ -8,7 +8,7 @@ import "../code/formatter.mjs" as Formatter
 import "../code/attributesBlacklist.mjs" as Ab
 
 Kirigami.FormLayout {
-    property var item
+    required property var item
     readonly property var source: item.entity_id && entities[item.entity_id] || {}
     readonly property list<string> itemServiceNames: services.getNames(item.domain)
 

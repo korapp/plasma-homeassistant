@@ -59,7 +59,7 @@ KCM.ScrollViewKCM {
             enabled: !busy
             icon.name: "list-add"
             text: i18nc("@action", "Add…")
-            onTriggered: openDialog(new Model.ConfigEntity())
+            onTriggered: dh.openDialog(new Model.ConfigEntity())
         },
         Kirigami.Action {
             icon.name: "document-import"
@@ -162,7 +162,7 @@ KCM.ScrollViewKCM {
                     actions: [
                         Kirigami.Action {
                             icon.name: 'edit-entry'
-                            onTriggered: openDialog(new Model.ConfigEntity(model), index)
+                            onTriggered: dh.openDialog(new Model.ConfigEntity(model), index)
                             text: i18nc("@action", "Edit")
                             visible: listItem.hovered
                         },
@@ -192,41 +192,19 @@ KCM.ScrollViewKCM {
         }
     }
 
-    Component {
-        id: dialogComponent
-        Kirigami.Dialog {
-            id: dialog
-            property int index
-            property var item
-            signal itemAccepted(int index, var item)
-            readonly property bool acceptable: !!itemForm.item?.entity_id
-            padding: Kirigami.Units.largeSpacing
-            standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
-            onRejected: close()
-            onAccepted: itemAccepted(index, item) || close()
-            Component.onCompleted: standardButton(Kirigami.Dialog.Ok).enabled = Qt.binding(() => acceptable)
+    DialogHost {
+        id: dh
+        property var acceptedCallback
+        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+        buttonEnablement: [[Kirigami.Dialog.Ok, () => dialogContent?.item.entity_id]]
+        onAccepted: acceptedCallback?.(dialogContent)
+        ConfigItem {}
 
-            ConfigItem {
-                id: itemForm
-                item: dialog.item
-            }
+        function openDialog(item, index = -1) {
+            title = item.name || item.entity_id || i18nc("@title", 'New')
+            acceptedCallback = ({ item }) => ~index ? updateItem(item, index) : addItem(item)
+            dh.show({ item })
         }
-    }
-
-    function openDialog(data, index = -1) {
-        const dialog = dialogComponent.createObject(parent, {
-            index: index,
-            item: data,
-            title: data.name || data.entity_id || i18nc("@title", 'New')
-        })
-        dialog.open()
-        dialog.onItemAccepted.connect((index, item) => {
-            if (~index) {
-                return updateItem(item, index)
-            }
-            return addItem(item)
-        })
-        dialog.closed.connect(dialog.destroy)
     }
 
     function save() {
