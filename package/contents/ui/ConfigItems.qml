@@ -26,23 +26,26 @@ KCM.ScrollViewKCM {
         }
         ConfigItemActionBar {
             actions: [
-                Kirigami.Action {
+                DisplayToggle {
                     text: i18nc("@action", "Display in compact view")
                     icon.name: "window-minimize-pip"
-                    checkable: true
-                    checked: cfg_itemDisplayDefault & DisplayFilterModel.Compact
-                    onTriggered: setDisplayDefaultAndItems(DisplayFilterModel.Compact, checked)
+                    mode: DisplayFilterModel.Compact
                 },
-                Kirigami.Action {
+                DisplayToggle {
                     text: i18nc("@action", "Display in full view")
                     icon.name: "window-restore-pip"
-                    checkable: true
-                    checked: cfg_itemDisplayDefault & DisplayFilterModel.Full
-                    onTriggered: setDisplayDefaultAndItems(DisplayFilterModel.Full, checked)
+                    mode: DisplayFilterModel.Full
                 }
             ]
             Layout.rightMargin: header.width - itemList.width + Kirigami.Units.smallSpacing
         }
+    }
+
+    component DisplayToggle: Kirigami.Action {
+        property int mode
+        checkable: true
+        checked: cfg_itemDisplayDefault & mode
+        onTriggered: setDisplayDefaultAndItems(mode, checked)
     }
 
     function setDisplayDefaultAndItems(flag, set) {
