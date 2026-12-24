@@ -1,9 +1,11 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Effects
 
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.ksvg as KSvg
+
+import "../code/color.js" as Color
 
 MouseArea {
     id: control
@@ -11,23 +13,25 @@ MouseArea {
     enabled: !!actions.length
     hoverEnabled: true
     property bool flat: true
-    property bool showBackground: false
+    property bool showBackground
+    property bool entityColorAccent
     property alias tooltipTitle: tooltip.mainText
     readonly property var actions: actionLoaders.filter(l => l.item)
-    property alias content: socket.contentItem
-    property alias background: socket.background
+    default property alias content: socket.children
     property bool pending
 
     Kirigami.Theme.inherit: flat
     Kirigami.Theme.colorSet: Kirigami.Theme.Button
 
-    Control {
+    Item {
         id: socket
-        padding: Kirigami.Units.smallSpacing
         anchors.fill: control
-        Binding on background {
-            when: showBackground
-            value: Item {
+        property alias background: bgLoader.item
+
+        Loader {
+            id: bgLoader
+            active: showBackground
+            sourceComponent: Item {
                 height: control.height
                 width: control.width
 
@@ -137,9 +141,25 @@ MouseArea {
                         width: position * (parent.width - 2 * x)
                         color: Kirigami.Theme.highlightColor
                         opacity: 0.6
+                        layer.enabled: !flat
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowOpacity: 0.5
+                        }
                     }
                 }
             }
         }
     ]
+
+    Binding {
+        when: !!entityColorAccent
+        readonly property var entityColor: Color.fromEntity(model)
+        socket {
+            Kirigami.Theme.inherit: false
+            Kirigami.Theme.highlightColor: entityColor || Kirigami.Theme.highlightColor
+            Kirigami.Theme.textColor: (model.active && Color.haveSimilarLightness(entityColor, Kirigami.Theme.textColor))
+                    ? Kirigami.Theme.backgroundColor : Kirigami.Theme.textColor
+        }
+    }
 }

@@ -50,4 +50,6 @@ PlasmoidItem {
         ha = ClientFactory.getClient(root, url)
         store.setClient(ha)
     }
+
+    Component.onCompleted: Experiments.register(plasmoid)
 }
