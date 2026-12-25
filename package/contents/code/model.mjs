@@ -2,8 +2,8 @@ import { isActiveState } from "states.mjs"
 
 export function EntityUpdate(config = {}, update = {}, entity = {}, options = {}) {
     this.attributes = Object.assign({}, entity.attributes, update.a)
-    this.icon = config.icon || this.attributes.icon || ''
     this.state = update.s || entity.state || ''
+    this.icon = config.icon || this.attributes.icon || options.iconProvider?.(this, config) || ''
     this.active = isActiveState(config.domain, this.state)
     this.value = options.valueFormatter?.(this, config) ?? ''
 }

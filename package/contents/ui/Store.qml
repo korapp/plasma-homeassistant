@@ -46,8 +46,9 @@ BaseObject {
         id: _
         readonly property var fields: new Map()
         property var translations
+        property var defaultIcons
         readonly property var itemIdxsByEntityId: items.reduce((o, { entity_id: e }, i) => (o[e] = o[e] || []).push(i) && o, {})
-        readonly property var entityModelOptions: ({ valueFormatter: getDisplayValue })
+        readonly property var entityModelOptions: ({ valueFormatter: getDisplayValue, iconProvider: defaultIcons?.get })
         property QtObject client
         property var cancelSubscription
 
@@ -70,6 +71,10 @@ BaseObject {
             })
         }
 
+        function loadIcons() {
+            return client.getIcons("entity_component", getUsedDomains()).then(i => defaultIcons = i)
+        }
+
         function getDisplayValue({ attributes, state }, config = {}) {
             const { attribute, domain, value_number_precision } = config
             if (attribute && attributes[attribute]) return attributes[attribute] + ''
@@ -87,7 +92,7 @@ BaseObject {
             unsubscribe()
             itemModel.clear()
             if (!items.length) return
-            loadTranslations().then(() => {
+            Promise.all([loadIcons(), loadTranslations()]).then(() => {
                 cancelSubscription = client.subscribeEntities(getUsedEntityIds(), processState)
             })
         }
