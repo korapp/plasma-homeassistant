@@ -1,16 +1,17 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
-Row {
+RowLayout {
     property alias checked: checkBox.checked
     default property alias contentData: content.data
 
     CheckBox {
         id: checkBox
-        anchors.verticalCenter: parent.verticalCenter
+        Layout.alignment: Qt.AlignVCenter
     }
 
-    Row {
+    RowLayout {
         id: content
         enabled: checkBox.checked
     }

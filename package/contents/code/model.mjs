@@ -55,23 +55,27 @@ export function ConfigEntity(config = {}) {
     this.value_number_precision = config.value_number_precision
 }
 
+export function EntityAction(entity, action = {}) {
+    this.service = action.service,
+    this.domain = action.domain || entity.domain,
+    this.target = action.target || { entity_id: entity.entity_id },
+    this.data = action.data,
+    this.data_field = action.data_field
+}
+
 function addActionProperty(o, name) {
+    const actionSymbol = Symbol(name)
     Object.defineProperty(o, name, {
         enumerable: true,
-        get: function() { return o[Symbol.for(name)] },
+        get: function() { return o[actionSymbol] },
         set: function(action) {
-            o[Symbol.for(name)] = !action?.service ? null : {
-                service: action.service,
-                domain: action.domain || o.domain,
-                target: action.target || { entity_id: o.entity_id },
-                data_field: action.data_field
-            }
+            o[actionSymbol] = !action?.service ? undefined : new EntityAction(o, action)
         }
     })
 }
 
 function updateAction(o, name) {
     if (!o[name]) return
-    if (o.domain !== o[name].domain) return o[name] = null
+    if (o.domain !== o[name].domain) return o[name] = undefined
     o[name].target.entity_id = o.entity_id
 }

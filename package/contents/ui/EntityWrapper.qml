@@ -79,12 +79,16 @@ MouseArea {
         return ha.callService(...args).finally(() => pending = false)
     }
 
+    function describe({ service, target }) {
+        return [format(service), entity_id !== target.entity_id && target.entity_id].filter(Boolean).join(" ")
+    }
+
     readonly property list<Loader> actionLoaders: [
         Loader {
             active: !!default_action
             sourceComponent: Component {
                 Connections {
-                    readonly property string tip: `Click to ${format(default_action.service)}`
+                    readonly property string tip: `Click to ${describe(default_action)}`
                     target: control
                     function onClicked() {
                         callService(default_action)
@@ -96,7 +100,7 @@ MouseArea {
             active: !!dclick_action
             sourceComponent: Component {
                 Connections {
-                    readonly property string tip: `Double click to ${format(dclick_action.service)}`
+                    readonly property string tip: `Double click to ${describe(dclick_action)}`
                     target: control
                     function onDoubleClicked() {
                         callService(dclick_action)
