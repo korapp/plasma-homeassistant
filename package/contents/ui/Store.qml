@@ -80,7 +80,7 @@ BaseObject {
             if (attribute && attributes[attribute]) return attributes[attribute] + ''
             if (!state) return ''
             const unit = attributes.unit_of_measurement
-            if (unit && !(States.NO_VALUE_STATES[state])) return Formatter.formatIfNumber(state, value_number_precision) + (unit === '%' ? unit : ' ' + unit)
+            if (unit && !(States.NO_VALUE_STATES[state])) return Formatter.formatNumberWithUnit(state, value_number_precision, unit)
             if (!translations) return state
             return translations[getTranslationKey(state, domain, attributes.device_class)]
                 || translations[getTranslationKey(state, domain)]

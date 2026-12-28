@@ -200,8 +200,14 @@ KCM.ScrollViewKCM {
         id: dh
         property var acceptedCallback
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
-        buttonEnablement: [[Kirigami.Dialog.Ok, () => dialogContent?.item.entity_id]]
+        buttonEnablement: [[Kirigami.Dialog.Ok, () => !!dialogContent?.item.entity_id]]
         onAccepted: acceptedCallback?.(dialogContent)
+        footerLeadingComponent: Switch {
+            text: i18nc("@action", "Advanced mode")
+            checked: plasmoid.configuration.itemAdvancedMode
+            onClicked: plasmoid.configuration.itemAdvancedMode = checked
+        }
+
         ConfigItem {}
 
         function openDialog(item, index = -1) {
