@@ -1,43 +1,39 @@
-pragma Singleton
-
 import QtQuick
-import QtQuick.Controls
 
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 
 QtObject {
-    property bool enabled
-    property var _plasmoids: new Set()
     readonly property list<string> configs: ["entityColorAccent"]
 
-    function register(plasmoid) {
-        _plasmoids.add(plasmoid)
-        enabled = plasmoid.configuration.experiments
-        plasmoid.onUserConfiguringChanged.connect(() => enabled = plasmoid.configuration.experiments)
-    }
+    Component.onCompleted: plasmoid.setInternalAction("experiments", coreToggleAction)
 
     function resetExperimentalConfigs({ configuration } = {}) {
         configs.forEach(c => configuration[c] = configuration[c + "Default"])
     }
 
-    onEnabledChanged: {
-        _plasmoids.forEach(p => p.configuration.experiments = enabled)
-        if (!enabled) _plasmoids.forEach(resetExperimentalConfigs)
+    property PlasmaCore.Action coreToggleAction: PlasmaCore.Action {
+        icon.name: "applications-science-symbolic"
+        text: i18nc("@action:inmenu", "Experiments")
+        toolTip: i18nc("@info:tooltip", "Enables features that are still being evaluated. They may change or be discontinued at any time.")
+        checkable: true
+        visible: configs.length
+        checked: Settings.experiments
+        onToggled: {
+            Settings.experiments = checked
+            if(!checked) resetExperimentalConfigs(plasmoid)
+        }
     }
 
     component Config: Item {
         property string prefix: "🧪"
         Component.onCompleted: {
-            parent.visible = Qt.binding(() => plasmoid.configuration.experiments)
+            parent.visible = Qt.binding(() => plasmoid.internalAction("experiments").checked)
             parent.Kirigami.FormData.label = prefix + parent.Kirigami.FormData.label
         }
     }
 
     component ToggleAction: Kirigami.Action {
-        text: i18nc("@action:inmenu", "Experiments")
-        checked: plasmoid.configuration.experiments
-        visible: Experiments.configs.length
-        onToggled: plasmoid.configuration.experiments = checked
-        ToolTip.text: i18nc("@info:tooltip", "Enables features that are still being evaluated. They may change or be discontinued at any time.")
+        fromQAction: plasmoid.internalAction("experiments")
     }
 }

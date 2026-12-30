@@ -9,13 +9,9 @@
     <entry name="url" type="string">
       <default></default>
     </entry>
-    <entry name="notificationsEnabled" type="bool">
-      <default>true</default>
-    </entry>
     <entry name="scrollStep" type="double">
       <default>0.03</default>
     </entry>
-    <entry name="experiments" type="bool"></entry>
   </group>
   <group name="Items">
     <entry name="items" type="string">
@@ -25,7 +21,6 @@
     <entry name="itemDisplayDefault" type="int">
       <default>1</default>
     </entry>
-    <entry name="itemAdvancedMode" type="bool"></entry>
   </group>
   <group name="Look">
     <entry name="flat" type="bool">
