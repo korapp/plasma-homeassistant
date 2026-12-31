@@ -9,6 +9,9 @@
     <entry name="url" type="string">
       <default></default>
     </entry>
+    <entry name="scrollStep" type="double">
+      <default>0.03</default>
+    </entry>
   </group>
   <group name="Items">
     <entry name="items" type="string">
@@ -32,5 +35,6 @@
     <entry name="compactIconSpacing" type="int">
       <default>2</default>
     </entry>
+    <entry name="entityColorAccent" type="bool"></entry>
   </group>
 </kcfg>

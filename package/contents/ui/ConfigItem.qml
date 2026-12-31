@@ -4,13 +4,14 @@ import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 
 import "components"
+import "../code/model.mjs" as Model
 import "../code/formatter.mjs" as Formatter
 import "../code/attributesBlacklist.mjs" as Ab
 
 Kirigami.FormLayout {
-    property var item
-    readonly property var source: item.entity_id && entities[item.entity_id] || {}
-    readonly property list<string> itemServiceNames: services.getNames(item.domain)
+    required property var item
+    readonly property bool advancedMode: Settings.itemAdvancedMode
+    readonly property var entity: item.entity_id && entities[item.entity_id] || {}
 
     TextField {
         Kirigami.FormData.label: i18nc("@label:textbox", "Entity")
@@ -27,19 +28,19 @@ Kirigami.FormLayout {
     RestorableComboBox {
         readonly property int steps: 7
         Kirigami.FormData.label: i18nc("@label:listbox number format", "Precision")
-        visible: !isNaN(+source.state) && !attributeSelector.enabled
+        visible: !isNaN(+entity.state) && !attributeSelector.enabled
         model: [{
-            text: i18nc("@item:inlistbox number format", "%1 (raw)", source.state),
+            text: i18nc("@item:inlistbox number format", "%1 (raw)", entity.state),
             value: undefined
         }, ...Array.from({ length: steps }, (_, i) => ({
-            text: Formatter.formatIfNumber(source.state, i),
+            text: Formatter.formatNumber(source.state, i),
             value: i
         }))]
         textRole: "text"
         valueRole: "value"
         onActivated: item.value_number_precision = currentValue
         initialValue: item.value_number_precision
-        Component.onCompleted: parent.onSourceChanged.connect(() => visible && selectByValue(Formatter.getDefaultPrecision(source.state)))
+        Component.onCompleted: parent.onEntityChanged.connect(() => visible && selectByValue(Formatter.getDefaultPrecision(entity.state)))
     }
 
     CheckableFormControl {
@@ -48,7 +49,7 @@ Kirigami.FormLayout {
         checked: ~attributeSelector.currentIndex
         RestorableComboBox {
             id: attributeSelector
-            model: source.attributes ? Ab.filter(Object.keys(source.attributes)).sort() : []
+            model: entity.attributes ? Ab.filter(Object.keys(entity.attributes)).sort() : []
             onActivated: index => item.attribute = model[index]
             initialValue: item.attribute
             onEnabledChanged: !enabled && activated(-1)
@@ -57,25 +58,29 @@ Kirigami.FormLayout {
 
     TextField {
         text: item.name || ''
-        placeholderText: source.attributes?.friendly_name || ''
+        placeholderText: entity.attributes?.friendly_name || ''
         onTextChanged: item.name = text
         Kirigami.FormData.label: i18nc("@label:textbox", "Name")
     }
 
-    Row {
+    TextField {
         Kirigami.FormData.label: i18nc("@label:textbox", "Icon")
-        spacing: Kirigami.Units.smallSpacing
-        TextField {
-            id: iconName
-            text: item.icon || ''
-            placeholderText: source.attributes?.icon || 'mdi: | plasma:'
-            onTextChanged: item.icon = text
-        }
+        readonly property string sourceIcon: entity.attributes?.icon || defaultIcons?.get(entity, item) || ''
+        text: item.icon || ''
+        placeholderText: sourceIcon || i18nc('@info:placeholder', 'mdi: | plasma: | path | http://')
+        onTextChanged: item.icon = text
         DynamicIcon {
-            name: iconName.text || iconName.placeholderText
-            height: iconName.height
+            name: parent.text || parent.sourceIcon
+            anchors.right: parent.right;
+            height: parent.height
             width: height
         }
+    }
+
+    CheckBox {
+        Kirigami.FormData.label: i18nc("@label", "Hide when no state")
+        checked: item.display & DisplayFilterModel.WithValue
+        onToggled: item.display = item.display ^ DisplayFilterModel.WithValue
     }
 
     CheckBox {
@@ -84,53 +89,87 @@ Kirigami.FormLayout {
         onCheckedChanged: item.notify = checked
     }
 
-    component ServiceSelector: CheckableFormControl {
-        visible: !!serviceSelector.count
-        checked: ~serviceSelector.currentIndex
-        property alias service: serviceSelector.currentValue
-        property alias initialValue: serviceSelector.initialValue
-        property var serviceFilter
+    SimpleServiceSelector {
+        Kirigami.FormData.label: i18nc("@label", "Click action")
+        actionId: "default_action"
+    }
+
+    SimpleServiceSelector {
+        Kirigami.FormData.label: i18nc("@label", "Double click action")
+        actionId: "dclick_action"
+    }
+
+    SimpleServiceSelector {
+        id: sas
+        Kirigami.FormData.label: i18nc("@label", "Scroll action")
+        actionId: "scroll_action"
+        serviceFilter: k => getNumberFields(k).length
+
         RestorableComboBox {
-            id: serviceSelector
-            model: serviceFilter ? itemServiceNames.filter(serviceFilter) : itemServiceNames
-            onEnabledChanged: if (!enabled) currentIndex = -1
+            model: getNumberFields(sas.action?.service).map(e => e.name)
+            onCurrentValueChanged: sas.assignAction({ data_field: currentValue })
+            initialValue: sas.action?.data_field
+            fallbackIndex: 0
         }
     }
 
-    function assignAction(action, part) {
-        item[action] = Object.assign({}, item[action], part)
+    DialogHost {
+        id: serviceDialog
+        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+        onAccepted: acceptedCallback?.(dialogContent)
+        property var acceptedCallback
+        ConfigItemActionForm {}
+
+        function withProps(props) {
+            return Object.assign(this, props)
+        }
     }
 
-    ServiceSelector {
-        Kirigami.FormData.label: i18nc("@label", "Click action")
-        initialValue: item.default_action?.service
-        onServiceChanged: assignAction('default_action', { service })
-    }
+    component SimpleServiceSelector: CheckableFormControl {
+        id: sss
+        required property string actionId
+        property var action: item[actionId] || new Model.EntityAction(item, item[actionId])
+        property var serviceFilter
+        checked: !!action.service
+        visible: !!loader.item?.count || advancedMode
+        onCheckedChanged: if (!checked) assignAction({ service: undefined })
 
-    ServiceSelector {
-        Kirigami.FormData.label: i18nc("@label", "Double click action")
-        initialValue: item.dclick_action?.service
-        onServiceChanged: assignAction('dclick_action', { service })
-    }
+        Loader {
+            id: loader
+            sourceComponent: advancedMode ? button : selector
+        }
 
-    ServiceSelector {
-        id: scrollActionSelector
-        Kirigami.FormData.label: i18nc("@label", "Scroll action")
-        serviceFilter: k => getNumberFields(k).length
-        initialValue: item.scroll_action?.service
-        onServiceChanged: assignAction('scroll_action', { service })
+        Component {
+            id: selector
+            ConfigItemActionForm.ServiceSelector {
+                domain: sss.action.domain || ""
+                initialValue: sss.action.service
+                serviceFilter: sss.serviceFilter
+                onServiceChanged: sss.assignAction({ service })
+            }
+        }
 
-        RestorableComboBox {
-            model: getNumberFields(scrollActionSelector.service).map(e => e.name)
-            onCurrentValueChanged: assignAction('scroll_action', { data_field: currentValue })
-            initialValue: item.scroll_action?.data_field
-            fallbackIndex: 0
+        Component {
+            id: button
+            Button {
+                text: sss.action.service || i18nc("@label", "Action…")
+                icon.name: "view-form"
+                onClicked: serviceDialog.withProps({
+                    acceptedCallback: d => sss.assignAction(d.action),
+                    title: sss.Kirigami.FormData.label
+                }).show({ action: sss.action, targetEnabled: actionId !== "scroll_action" })
+            }
+        }
+
+        function assignAction(part) {
+            item[actionId] = Object.assign(action, part)
+            Qt.callLater(actionChanged)
         }
     }
 
     function getNumberFields(serviceName) {
         if (!serviceName) return []
         return services.getService(item.domain, serviceName)
-            .filterFields(f => f.isNumber() && f.isApplicableTo(source) && f.hasCorrespondingAttribute(source), true)
+            .filterFields(f => f.isNumber() && f.isApplicableTo(entity) && f.hasCorrespondingAttribute(entity), true)
     }
 }

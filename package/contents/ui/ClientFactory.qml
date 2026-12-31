@@ -17,18 +17,23 @@ BaseObject {
             return init.then(() => get(url))
         }
     }
-    
+
     function getClient(consumer, baseUrl) {
         if (!(consumer instanceof QtObject) || !baseUrl) return
-        let instance = _findInstance(baseUrl)
-        if (!instance) {
-            instance = _createClient(baseUrl)
-        }
+        const instance = _findInstance(baseUrl) || _createClient(baseUrl)
         if (!_instances.has(consumer)) {
             consumer.Component.destruction.connect(() => _instances.delete(consumer))
         }
         _instances.set(consumer, instance)
         return instance
+    }
+
+    function test(baseUrl, token) {
+        const client = clientComponent.createObject(null, { baseUrl, token })
+        return new Promise((resolve, reject) => {
+            client.readyChanged.connect(() => resolve([baseUrl, token]))
+            client.errorStringChanged.connect(() => reject(client.errorString))
+        }).finally(client.destroy)
     }
 
     function _createClient(baseUrl) {

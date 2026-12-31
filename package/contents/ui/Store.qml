@@ -3,6 +3,7 @@ import QtQuick
 import "./components"
 import "../code/model.mjs" as Model
 import "../code/formatter.mjs" as Formatter
+import "../code/states.mjs" as States
 
 BaseObject {
     property var items: []
@@ -10,22 +11,20 @@ BaseObject {
     readonly property bool initialized: items.length === itemModel.count
     readonly property ListModel itemModel: ListModel {}
     readonly property var getFieldScrollMapper: _.getFieldScrollMapper
-    readonly property alias hasFullRepresenationItems: _.hasFullRepresenationItems
+    readonly property bool hasFullRepresenationItems: items.some(e => e.display & DisplayFilterModel.Full)
 
     onItemsChanged: fetchDataAndSubscribe()
 
     function setClient(client) {
         if (_.client) {
             _.unsubscribe()
-            _.client.readyChanged.disconnect(fetchDataAndSubscribe)
         }
         _.client = client
         fetchDataAndSubscribe()
-        _.client.readyChanged.connect(fetchDataAndSubscribe)
     }
 
     function fetchDataAndSubscribe() {
-        if (!_.client?.ready) return
+        if (!_.client) return
         fetchFieldsInfo()
         _.subscribe()
     }
@@ -47,16 +46,11 @@ BaseObject {
         id: _
         readonly property var fields: new Map()
         property var translations
-        readonly property bool hasFullRepresenationItems: items.some(e => e.display & DisplayFilterModel.Full)
+        property var defaultIcons
         readonly property var itemIdxsByEntityId: items.reduce((o, { entity_id: e }, i) => (o[e] = o[e] || []).push(i) && o, {})
-        readonly property var entityModelOptions: ({ valueFormatter: getDisplayValue })
-        property Client client
+        readonly property var entityModelOptions: ({ valueFormatter: getDisplayValue, iconProvider: defaultIcons?.get })
+        property QtObject client
         property var cancelSubscription
-
-        readonly property var noValueStates: ({
-            'unknown': i18nc('Entity state', 'unknown'),
-            'unavailable': i18nc('Entity state', 'unavailable')
-        })
 
         function filterRelevantTranslations(r) {
             const result = {};
@@ -77,16 +71,20 @@ BaseObject {
             })
         }
 
+        function loadIcons() {
+            return client.getIcons("entity_component", getUsedDomains()).then(i => defaultIcons = i)
+        }
+
         function getDisplayValue({ attributes, state }, config = {}) {
             const { attribute, domain, value_number_precision } = config
             if (attribute && attributes[attribute]) return attributes[attribute] + ''
             if (!state) return ''
             const unit = attributes.unit_of_measurement
-            if (unit && !(state in noValueStates)) return Formatter.formatIfNumber(state, value_number_precision) + (unit === '%' ? unit : ' ' + unit)
+            if (unit && !(States.NO_VALUE_STATES[state])) return Formatter.formatNumberWithUnit(state, value_number_precision, unit)
             if (!translations) return state
             return translations[getTranslationKey(state, domain, attributes.device_class)]
                 || translations[getTranslationKey(state, domain)]
-                || noValueStates[state]
+                || States.NO_VALUE_STATES[state]
                 || state
         }
 
@@ -94,7 +92,7 @@ BaseObject {
             unsubscribe()
             itemModel.clear()
             if (!items.length) return
-            loadTranslations().then(() => {
+            Promise.all([loadIcons(), loadTranslations()]).then(() => {
                 cancelSubscription = client.subscribeEntities(getUsedEntityIds(), processState)
             })
         }
@@ -157,5 +155,7 @@ BaseObject {
                 attribute: field.overrides.attribute || field.name
             }
         }
+
+        Component.onDestruction: unsubscribe()
     }
 }

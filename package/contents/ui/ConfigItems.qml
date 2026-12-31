@@ -11,47 +11,42 @@ import "."
 
 KCM.ScrollViewKCM {
     property string cfg_items
-    property alias cfg_autoBackupFile: autoBackupFileField.text
+    property string cfg_autoBackupFile
     property int cfg_itemDisplayDefault
     property ListModel items: ListModel { dynamicRoles: true }
     property var services: ({})
     property var entities: ({})
+    property var defaultIcons
     property bool busy: true
-    property Client ha
+    property string error
 
-    header: ColumnLayout {
-        Kirigami.InlineMessage {
+    header: RowLayout {
+        Label {
+            text: i18nc("@label", "Global display mode")
             Layout.fillWidth: true
-            text: ha?.errorString
-            visible: !!text
-            type: Kirigami.MessageType.Error
         }
+        ConfigItemActionBar {
+            actions: [
+                DisplayToggle {
+                    text: i18nc("@action", "Display in compact view")
+                    icon.name: "window-minimize-pip"
+                    mode: DisplayFilterModel.Compact
+                },
+                DisplayToggle {
+                    text: i18nc("@action", "Display in full view")
+                    icon.name: "window-restore-pip"
+                    mode: DisplayFilterModel.Full
+                }
+            ]
+            Layout.rightMargin: header.width - itemList.width + Kirigami.Units.smallSpacing
+        }
+    }
 
-        RowLayout {
-            Layout.maximumWidth: itemList.width - Kirigami.Units.largeSpacing * 2
-            Label {
-                text: i18nc("@label", "Global display mode")
-                Layout.fillWidth: true
-            }
-            ConfigItemActionBar {
-                actions: [
-                    Kirigami.Action {
-                        text: i18nc("@action", "Display in compact view")
-                        icon.name: "window-minimize-pip"
-                        checkable: true
-                        checked: cfg_itemDisplayDefault & DisplayFilterModel.Compact
-                        onTriggered: setDisplayDefaultAndItems(DisplayFilterModel.Compact, checked)
-                    },
-                    Kirigami.Action {
-                        text: i18nc("@action", "Display in full view")
-                        icon.name: "window-restore-pip"
-                        checkable: true
-                        checked: cfg_itemDisplayDefault & DisplayFilterModel.Full
-                        onTriggered: setDisplayDefaultAndItems(DisplayFilterModel.Full, checked)
-                    }
-                ]
-            }
-        }
+    component DisplayToggle: Kirigami.Action {
+        property int mode
+        checkable: true
+        checked: cfg_itemDisplayDefault & mode
+        onTriggered: setDisplayDefaultAndItems(mode, checked)
     }
 
     function setDisplayDefaultAndItems(flag, set) {
@@ -63,70 +58,46 @@ KCM.ScrollViewKCM {
         save()
     }
 
-    footer: ColumnLayout {
-        RowLayout {
+    actions: [
+        Kirigami.Action {
             enabled: !busy
-            Button {
-                icon.name: 'list-add'
-                text: i18nc("@action:button New entity", "Add")
-                onClicked: openDialog(new Model.ConfigEntity())
-                Layout.fillWidth: true
-            }
-            Button {
-                icon.name: 'application-menu'
-                down: backupMenu.visible
-                onClicked: backupMenu.visible = !backupMenu.visible
-            }
-        }
-            
-        ColumnLayout {
-            id: backupMenu
-            visible: false
-
-            RowLayout {
-                Button {
-                    icon.name: 'document-import'
-                    text: i18nc("@action:button", "Import")
-                    onClicked: file.open().then(data => {
-                        setItems(data)
-                        save()
-                    })
-                    Layout.fillWidth: true
-                }
-                Button {
-                    icon.name: 'document-export'
-                    text: i18nc("@action:button", "Export")
-                    onClicked: file.save(cfg_items)
-                    enabled: !!items.count
-                    Layout.fillWidth: true
-                }
-            }
-
-            RowLayout {
-                Label {
-                    text: i18nc("@label:textbox", "Auto backup")
-                }
-                Kirigami.ActionTextField {
-                    id: autoBackupFileField
-                    readOnly: true
-                    onPressed: file.select().then(file => cfg_autoBackupFile = file)
-                    Layout.fillWidth: true
-                    rightActions: [
-                        Kirigami.Action {
-                            visible: !!cfg_autoBackupFile
-                            icon.name: 'edit-clear'
-                            onTriggered: cfg_autoBackupFile = null
-                        }
-                    ]
-                }
-            }
-
-            File {
-                id: file
-                defaultSuffix: "hapi"
-                nameFilters: ["Home Assistant Plasma Items (*.hapi)"]
+            icon.name: "list-add"
+            text: i18nc("@action", "Add…")
+            onTriggered: dh.openDialog(new Model.ConfigEntity())
+        },
+        Kirigami.Action {
+            icon.name: "document-import"
+            text: i18nc("@action", "Import…")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            onTriggered: file.open().then(data => {
+                setItems(data)
+                save()
+            })
+        },
+        Kirigami.Action {
+            icon.name: "document-export"
+            text: i18nc("@action", "Export…")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            onTriggered: file.save(cfg_items)
+            enabled: !!items.count
+        },
+        Kirigami.Action {
+            icon.name: "backup"
+            text: cfg_autoBackupFile ? i18nc("@action", "Auto backup to %1", cfg_autoBackupFile) : i18nc("@action", "Auto backup…")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            checkable: true
+            checked: !!cfg_autoBackupFile
+            onToggled: {
+                if (!checked) return cfg_autoBackupFile = null
+                file.select().then(file => cfg_autoBackupFile = file)
             }
         }
+    ]
+
+    File {
+        id: file
+        defaultSuffix: "hapi"
+        nameFilters: ["Home Assistant Plasma Items (*.hapi)"]
     }
 
     view: ListView {
@@ -136,17 +107,19 @@ KCM.ScrollViewKCM {
         moveDisplaced: Transition {
             NumberAnimation { properties: "y"; duration: Kirigami.Units.longDuration }
         }
+    }
 
-        BusyIndicator {
-            anchors.centerIn: parent
-            visible: busy
-        }
+    Kirigami.LoadingPlaceholder {
+        anchors.centerIn: parent
+        visible: busy || error
+        progressBar.visible: !error
+        icon.name: error ? "error" : "download"
+        Binding on text { value: error; when: !!error }
     }
 
     Component.onCompleted: {
         setItems(cfg_items)
-        ha = ClientFactory.getClient(this, plasmoid.configuration.url)
-        ha.readyChanged.connect(fetchData)
+        init(ClientFactory.getClient(this, plasmoid.configuration.url))
     }
 
     function setItems(data) {
@@ -154,14 +127,11 @@ KCM.ScrollViewKCM {
         rawItems.forEach(item => items.append(new Model.ConfigEntity(item)))
     }
 
-    function fetchData() {
-        if (!ha?.ready) return
-        return Promise.all([ha.getStates(), ha.getServices()])
-            .then(([e, s]) => {
-                entities = arrayToObject(e, 'entity_id')
-                services = s
-                busy = false
-            }).catch(() => busy = false)
+    function init(ha) {
+        error = Qt.binding(() => ha.errorString)
+        return Promise.all([ha.getStates().then(mapEntitiesById), ha.getServices(), ha.getIcons("entity_component")])
+            .then(res => ([entities, services, defaultIcons] = res))
+            .finally(() => busy = false)
     }
 
     component EntityListItem: Item { // Wrapper for ListItemDragHandle
@@ -183,7 +153,7 @@ KCM.ScrollViewKCM {
                     onDropped: save()
                 }
                 DynamicIcon {
-                    name: model.icon || listItem.entity?.attributes.icon || ''
+                    name: model.icon || listItem.entity.attributes.icon || defaultIcons?.get(listItem.entity, model) || ''
                     Layout.preferredWidth: parent.height
                     Layout.preferredHeight: parent.height
                 }
@@ -196,7 +166,7 @@ KCM.ScrollViewKCM {
                     actions: [
                         Kirigami.Action {
                             icon.name: 'edit-entry'
-                            onTriggered: openDialog(new Model.ConfigEntity(model), index)
+                            onTriggered: dh.openDialog(new Model.ConfigEntity(model), index)
                             text: i18nc("@action", "Edit")
                             visible: listItem.hovered
                         },
@@ -226,41 +196,25 @@ KCM.ScrollViewKCM {
         }
     }
 
-    Component {
-        id: dialogComponent
-        Kirigami.Dialog {
-            id: dialog
-            property int index
-            property var item
-            signal itemAccepted(int index, var item)
-            readonly property bool acceptable: !!itemForm.item?.entity_id
-            padding: Kirigami.Units.largeSpacing
-            standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
-            onRejected: close()
-            onAccepted: itemAccepted(index, item) || close()
-            Component.onCompleted: standardButton(Kirigami.Dialog.Ok).enabled = Qt.binding(() => acceptable)
-
-            ConfigItem {
-                id: itemForm
-                item: dialog.item
-            }
+    DialogHost {
+        id: dh
+        property var acceptedCallback
+        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+        buttonEnablement: [[Kirigami.Dialog.Ok, () => !!dialogContent?.item.entity_id]]
+        onAccepted: acceptedCallback?.(dialogContent)
+        footerLeadingComponent: Switch {
+            text: i18nc("@action", "Advanced mode")
+            checked: Settings.itemAdvancedMode
+            onClicked: Settings.itemAdvancedMode = checked
         }
-    }
 
-    function openDialog(data, index = -1) {
-        const dialog = dialogComponent.createObject(parent, { 
-            index: index,
-            item: data,
-            title: data.name || data.entity_id || i18nc("@title", 'New')
-        })
-        dialog.open()
-        dialog.onItemAccepted.connect((index, item) => {
-            if (~index) {
-                return updateItem(item, index)
-            }
-            return addItem(item)
-        })
-        dialog.closed.connect(dialog.destroy)
+        ConfigItem {}
+
+        function openDialog(item, index = -1) {
+            title = item.name || item.entity_id || i18nc("@title", 'New')
+            acceptedCallback = ({ item }) => ~index ? updateItem(item, index) : addItem(item)
+            dh.show({ item })
+        }
     }
 
     function save() {
@@ -288,8 +242,8 @@ KCM.ScrollViewKCM {
         save()
     }
 
-    function arrayToObject(array, key) {
-        return array.reduce((o, e) => (o[e[key]] = e,o), {})
+    function mapEntitiesById(array) {
+        return array.reduce((o, e) => (o[e.entity_id] = e,o), {})
     }
 
     function saveConfig() {

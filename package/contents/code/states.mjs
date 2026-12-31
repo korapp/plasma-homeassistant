@@ -11,6 +11,11 @@ const ACTIVE_STATES = Object.freeze({
   timer: ["active", "paused"]
 })
 
+export const NO_VALUE_STATES = Object.freeze({
+    'unknown': qsTr('unknown'),
+    'unavailable': qsTr('unavailable')
+})
+
 export function isActiveState(domain, state) {
   if (state === "on") return true
   return ACTIVE_STATES[domain]?.includes(state) ?? false

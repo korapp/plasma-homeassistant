@@ -73,4 +73,8 @@ class Field {
     hasCorrespondingAttribute(entity) {
         return (this.overrides.attribute || this.name) in entity.attributes
     }
+
+    hasSelector() {
+        return !!this.selector
+    }
 }

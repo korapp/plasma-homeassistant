@@ -18,4 +18,9 @@ ConfigModel {
         icon: "preferences-desktop-theme"
         source: "ConfigLook.qml"
     }
+    ConfigCategory {
+        name: i18n("What's New")
+        icon: "news-subscribe"
+        source: "ConfigChangelog.qml"
+    }
 }
